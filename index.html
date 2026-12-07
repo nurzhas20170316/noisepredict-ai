@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoisePredict AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: жарық, заманауи, сенімді — SaaS-өнім сияқты таза интерфейс
+   IDEA: смарт-шумомер қосымшасы — тірі сақиналы индикатор мен аналитика панельдері
+   PICTURE: 270° сақиналы шкала, аймақтары боялған қашықтық графигі, дыбыс толқындары бар hero
+   COLOUR and TYPE: ақ/ашық-сұр фон, электр-көк акцент, жасыл→сары→қызыл тек қауіп үшін; Montserrat + Inter
+   LAYOUT: жабысқақ навигация, hero, құрал (форма | нәтиже), аналитика тор, модель, деректер, футер */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fb,#0b1020);--card:light-dark(#ffffff,#141a2e);--soft:light-dark(#eef2fb,#1b2340);--ln:light-dark(#e2e7f0,#263052);--ink:light-dark(#0f172a,#e8ecf5);--mut:light-dark(#5b6476,#9aa4bb);--acc:light-dark(#2f5bff,#6d8bff);--acc2:light-dark(#00b3c7,#3fd6e6);--ok:#16a34a;--warn:#f59e0b;--bad:#ef4444;--crit:#991b1b;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);--fd:Montserrat,'Segoe UI',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--fd);line-height:1.1;text-wrap:balance;margin:0 0 .45em;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800}h3{font-size:18px;font-weight:700}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1200px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:14px}.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;box-shadow:var(--sh);padding:22px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;background:var(--soft);padding:1px 6px;border-radius:5px;font-size:14px}html{scroll-padding-top:80px;scroll-behavior:smooth}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-weight:600;transition:transform .15s}
+button:active{transform:scale(.98)}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:2px}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:4px 12px;border-radius:999px;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.nav .in{display:flex;align-items:center;gap:12px 28px;flex-wrap:wrap;padding:12px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:800 19px var(--fd);text-decoration:none;color:var(--ink)}
+.logo svg{width:34px;height:34px;flex:none}
+.links{display:flex;gap:4px 20px;flex-wrap:wrap;margin-left:auto}.links a{color:var(--mut);text-decoration:none;font-weight:500;font-size:15px;padding:8px 0}.links a:hover{color:var(--acc)}
+@media(max-width:700px){.links{margin-left:0;width:100%}}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(36px,5.2vw,58px);font-weight:800;margin-bottom:.3em}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:17px;color:var(--mut);max-width:58ch;margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.chip{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;font-size:14px;box-shadow:var(--sh)}.chip b{font-family:var(--fd);font-size:17px;margin-right:6px;color:var(--ink)}
+.author{margin-top:22px;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mut)}
+.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:grid;place-items:center;font:700 15px var(--fd);flex:none}
+.author b{color:var(--ink);display:block;font-size:15px}
+.waves{width:100%;height:auto;display:block}
+.waves .w{fill:none;stroke:var(--acc);stroke-width:3;opacity:.0;animation:pulse 3.2s ease-out infinite}
+.waves .w:nth-of-type(2){animation-delay:.8s}.waves .w:nth-of-type(3){animation-delay:1.6s}.waves .w:nth-of-type(4){animation-delay:2.4s}
+@keyframes pulse{0%{opacity:.9;transform:scale(.55)}100%{opacity:0;transform:scale(1.15)}}
+@media(max-width:800px){.hero .in{grid-template-columns:1fr}.waves{max-width:420px;margin:0 auto}}
+</style>
+<nav class="nav"><div class="in">
+  <a class="logo" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#2f5bff"/><path d="M8 17h3l2-6 4 12 3-9 2 3h4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>NoisePredict AI</a>
+  <div class="links"><a href="#tool">Болжау</a><a href="#analytics">Талдау</a><a href="#model">ЖИ моделі</a><a href="#data">Деректер</a><a href="#method">Әдістеме</a></div>
+</div></nav>
+
+<header class="band hero" id="top"><div class="in">
+  <div>
+    <span class="eyebrow">Еңбек қауіпсіздігіне арналған жасанды интеллект</span>
+    <h1>Өндірістік шуды <span>алдын ала</span> болжаңыз</h1>
+    <p>Жабдық пен жұмыс орнының параметрлерін енгізіңіз: нейрондық желі жұмысшы тұрған нүктедегі дыбыс деңгейін болжап, ауысымдық экспозицияны 80 дБА нормасымен салыстырады және қаупті азайту жолдарын ұсынады.</p>
+    <div class="chips"><span class="chip"><b id="cAcc">±1.2</b>дБ тест қатесі</span><span class="chip"><b>10</b>жабдық түрі</span><span class="chip"><b>80</b>дБА норма</span></div>
+    <div class="author"><span class="av">ӘА</span><div><b>Әндіжан Аслан Саятұлы</b>«Жасанды интеллект жүйелері» · 6B11200 Өндірістегі тіршілік қауіпсіздігі</div></div>
+  </div>
+  <svg class="waves" viewBox="0 0 420 320" aria-hidden="true">
+    <defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00b3c7"/></linearGradient></defs>
+    <circle cx="210" cy="160" r="150" fill="url(#hg)" opacity=".07"/>
+    <circle class="w" cx="210" cy="160" r="130" style="transform-origin:210px 160px"/><circle class="w" cx="210" cy="160" r="130" style="transform-origin:210px 160px"/><circle class="w" cx="210" cy="160" r="130" style="transform-origin:210px 160px"/><circle class="w" cx="210" cy="160" r="130" style="transform-origin:210px 160px"/>
+    <g transform="translate(150 112)">
+      <rect x="0" y="34" width="120" height="62" rx="12" fill="var(--card)" stroke="var(--ln)" stroke-width="2"/>
+      <rect x="14" y="10" width="44" height="28" rx="6" fill="var(--soft)" stroke="var(--ln)" stroke-width="2"/>
+      <circle cx="84" cy="65" r="20" fill="none" stroke="url(#hg)" stroke-width="5"/><circle cx="84" cy="65" r="6" fill="#2f5bff"/>
+      <rect x="14" y="52" width="40" height="6" rx="3" fill="var(--ln)"/><rect x="14" y="66" width="28" height="6" rx="3" fill="var(--ln)"/>
+      <rect x="10" y="96" width="18" height="10" rx="3" fill="var(--mut)"/><rect x="92" y="96" width="18" height="10" rx="3" fill="var(--mut)"/>
+    </g>
+    <g transform="translate(330 70)"><rect width="78" height="40" rx="12" fill="var(--card)" stroke="var(--ln)" stroke-width="2"/><text x="39" y="26" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="16" fill="#ef4444">92 дБА</text></g>
+    <g transform="translate(16 228)"><rect width="88" height="40" rx="12" fill="var(--card)" stroke="var(--ln)" stroke-width="2"/><text x="44" y="26" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="16" fill="#16a34a">78 дБА</text></g>
+  </svg>
+</div></header>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+@media(max-width:880px){.tool{grid-template-columns:1fr}}
+form{display:grid;gap:16px}
+.f{display:grid;gap:6px}.f label{font-weight:600;font-size:14.5px}.f .hint{font-size:13px;color:var(--mut)}
+.f select,.f input[type=number],textarea{min-height:46px;padding:9px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px;align-items:center}input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg label{display:grid;place-items:center;text-align:center;min-height:40px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut);padding:4px 6px;line-height:1.2}
+.seg input{position:absolute;opacity:0;pointer-events:none}.seg input:checked+span{color:var(--ink)}
+.seg label:has(input:checked){background:var(--card);box-shadow:var(--sh);color:var(--ink)}.seg label:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent)}
+.status{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mut);margin:-6px 0 18px}
+.bar{flex:1;max-width:220px;height:6px;background:var(--ln);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.res{position:sticky;top:76px}
+.ringw{position:relative;max-width:300px;margin:0 auto}.ringw svg{width:100%;display:block}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ctr .v{font:800 clamp(48px,8vw,64px)/1 var(--fd);font-variant-numeric:tabular-nums}.ctr .u{font-size:14px;color:var(--mut);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:15px;margin-top:4px}
+.badge i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.mid{text-align:center;margin-top:-18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.kpi{background:var(--soft);border-radius:14px;padding:12px 14px}.kpi span{display:block;font-size:12.5px;color:var(--mut)}.kpi b{font:700 20px var(--fd);white-space:nowrap}
+@media(max-width:480px){.kpis{grid-template-columns:1fr 1fr}}
+.recs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.recs li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;font-size:15px;align-items:start}
+.recs svg{width:22px;height:22px;margin-top:1px}
+</style>
+<section class="band" id="tool" style="padding-top:8px"><div class="in">
+  <h2>Шу деңгейін болжау</h2>
+  <div class="status"><span id="st">Модель оқытылуда…</span><div class="bar"><i id="pb"></i></div></div>
+  <div class="tool">
+    <form id="frm" class="card" autocomplete="off">
+      <div class="f"><label for="eq">Жабдық түрі</label><select id="eq"></select></div>
+      <div class="f"><label for="lw">Дыбыс қуатының деңгейі L<sub>w</sub>, дБА</label><input id="lw" type="number" min="60" max="140" step="1"><span class="hint">Типтік мән автоматты қойылады; паспорттағы мәнді енгізуге болады.</span></div>
+      <div class="row2">
+        <div class="f"><label for="n">Жабдық саны</label><input id="n" type="number" min="1" max="30" step="1" value="2"></div>
+        <div class="f"><label for="hrs">Әсер ұзақтығы, сағ</label><input id="hrs" type="number" min="0.5" max="12" step="0.5" value="8"></div>
+      </div>
+      <div class="f"><label for="r">Жұмысшыдан жабдыққа дейінгі қашықтық, м</label><div class="rng"><input id="rr" type="range" min="0" max="100" step="1" aria-label="Қашықтық жүгірткісі"><input id="r" type="number" min="0.5" max="60" step="0.5" value="4"></div></div>
+      <div class="f"><label for="room">Орын түрі</label><select id="room"><option value="0">Ашық алаң</option><option value="1">Шағын цех (қатты қабырғалы, ~300 м³)</option><option value="2" selected>Орташа цех (~1500 м³)</option><option value="3">Үлкен цех / ангар (~8000 м³)</option></select></div>
+      <div class="f"><span style="font-weight:600;font-size:14.5px">Шуды басу шарасы</span><div class="seg" id="bar"><label><input type="radio" name="bar" value="0" checked><span>Жоқ</span></label><label><input type="radio" name="bar" value="1"><span>Экран</span></label><label><input type="radio" name="bar" value="2"><span>Қаптама</span></label></div></div>
+      <div class="f"><span style="font-weight:600;font-size:14.5px">Техникалық жағдайы</span><div class="seg" id="cond"><label><input type="radio" name="cond" value="0"><span>Жаңа</span></label><label><input type="radio" name="cond" value="1" checked><span>Орташа тозған</span></label><label><input type="radio" name="cond" value="2"><span>Қатты тозған</span></label></div></div>
+      <div class="f"><label for="load">Жүктеме, %</label><div class="rng"><input id="lr" type="range" min="30" max="100" step="5" value="85" aria-label="Жүктеме жүгірткісі"><input id="load" type="number" min="30" max="100" step="5" value="85"></div></div>
+    </form>
+
+    <div class="card res" aria-live="polite">
+      <div class="ringw">
+        <svg viewBox="0 0 240 240" role="img" aria-label="Шу деңгейінің сақиналы шкаласы"><g id="zones"></g><path id="val" fill="none" stroke-width="16" stroke-linecap="round"/><g id="ticks"></g></svg>
+        <div class="ctr"><span class="v" id="out">—</span><span class="u">дБА · L<sub>Aeq</sub></span></div>
+      </div>
+      <div class="mid"><span class="badge" id="cls"><i></i><span>—</span></span><div class="small mut" id="pm" style="margin-top:6px"></div></div>
+      <div class="kpis">
+        <div class="kpi"><span>L<sub>EX,8h</sub> ауысымдық</span><b id="lex">—</b></div>
+        <div class="kpi"><span>Рұқсат етілген уақыт</span><b id="tperm">—</b></div>
+        <div class="kpi"><span>Нормадан асуы</span><b id="exc">—</b></div>
+      </div>
+      <h3>Ұсыныстар</h3><ul class="recs" id="recs"></ul>
+      <button type="button" id="save" style="margin-top:18px;width:100%">Журналға сақтау</button>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}@media(max-width:880px){.grid2{grid-template-columns:1fr}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-bottom:6px}.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.wi{display:grid;gap:12px}.wr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14.5px}
+.wr .tr{grid-column:1/-1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.wr .tr i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--ok),#4ade80)}
+.wr b{font-family:var(--fd);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--ln)}th{font-weight:500;color:var(--mut);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section class="band" id="analytics" style="padding-top:0"><div class="in grid2">
+  <div class="card">
+    <h3>Қашықтыққа байланысты шу деңгейі</h3>
+    <div class="leg"><span><i style="background:var(--acc)"></i>ЖИ болжамы</span><span><i style="background:none;border-top:2px dashed var(--mut);height:0"></i>Физикалық формула</span><span><i style="background:var(--warn)"></i>80–85 дБА</span><span><i style="background:var(--bad)"></i>&gt; 85 дБА</span></div>
+    <div class="fig"><svg id="dch"></svg></div>
+  </div>
+  <div class="card">
+    <h3>«Егер…» сценарийлері</h3>
+    <p class="small mut" style="margin-top:-4px">Модель әр шараның әсерін қайта болжайды</p>
+    <div class="wi" id="what"></div>
+  </div>
+  <div class="card" style="grid-column:1/-1">
+    <h3>Өлшеу журналы</h3>
+    <div class="scroll"><table><thead><tr><th>Жабдық</th><th class="n">r, м</th><th class="n">L<sub>Aeq</sub>, дБА</th><th>Класс</th></tr></thead><tbody id="hist"><tr><td colspan="4" class="mut">Әзірге жазба жоқ. Нәтиже панеліндегі «Журналға сақтау» батырмасын басыңыз.</td></tr></tbody></table></div>
+  </div>
+</div></section>
+
+<style>
+.alt{background:var(--card);border-block:1px solid var(--ln)}
+.mc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}@media(max-width:760px){.mc{grid-template-columns:1fr}}
+.m{background:var(--bg);border:1px solid var(--ln);border-radius:16px;padding:18px}.m b{font:800 30px var(--fd);display:block;margin:4px 0}
+.m.main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}.m.main .mut{color:rgba(255,255,255,.85)}
+.arch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.arch span{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:500}.arch em{color:var(--mut);font-style:normal}
+</style>
+<section class="band alt" id="model"><div class="in">
+  <span class="eyebrow">Машиналық оқыту</span>
+  <h2>ЖИ моделі: көп қабатты нейрондық желі</h2>
+  <p style="max-width:72ch" class="mut">Регрессиялық модель (MLP) Adam оптимизаторымен тікелей браузерде оқытылады. Салыстыру үшін сызықтық регрессия да оқытылады. Сапа деректердің 20%-ын құрайтын, модель көрмеген тест жиынында бағаланады.</p>
+  <div class="arch"><span>14 кіріс белгі</span><em>→</em><span>16 нейрон · tanh</span><em>→</em><span>1 шығыс · L<sub>Aeq</sub></span></div>
+  <div class="mc">
+    <div class="m"><span class="mut small">Деректер жиыны</span><b id="mN">—</b><span class="small mut" id="mSplit"></span></div>
+    <div class="m main"><span class="mut small">Нейрондық желі, тест</span><b id="mMlp">—</b><span class="small mut">MAE, дБ · R²</span></div>
+    <div class="m"><span class="mut small">Сызықтық регрессия, тест</span><b id="mLin">—</b><span class="small mut">MAE, дБ · R²</span></div>
+  </div>
+  <h3>Оқыту барысы: тест жиынындағы қате (MAE, дБ)</h3>
+  <div class="fig" style="min-height:230px"><svg id="lch"></svg></div>
+</div></section>
+
+<style>
+.eqb{display:grid;gap:10px}.eqr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:12px;align-items:center;font-size:14.5px}
+.eqr .tr{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.eqr .tr i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.eqr b{text-align:right;font-family:var(--fd)}
+.fx{display:grid;gap:10px;margin:14px 0}.fx div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font-size:15px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--acc)}
+</style>
+<section class="band" id="data"><div class="in grid2">
+  <div>
+    <span class="eyebrow">Деректер көзі</span>
+    <h2>Деректер және олардың шығу тегі</h2>
+    <p>Оқыту жиыны акустиканың стандартты теңдеулері бойынша генерацияланған 3000 жазбадан тұрады. Әр жазбаға нақты өлшеудегі ауытқуды бейнелейтін ±1,5 дБ кездейсоқ шу қосылған.</p>
+    <div class="fx">
+      <div><b>Ашық алаң</b> (ISO 9613-2): L<sub>p</sub> = L<sub>w</sub> − 20·lg r − 8</div>
+      <div><b>Цех</b> (бөлме тұрақтысы R): L<sub>p</sub> = L<sub>w</sub> + 10·lg(Q/4πr² + 4/R), Q = 2</div>
+      <div><b>Түзетулер:</b> n көз +10·lg n · экран −8 дБ · қаптама −15 дБ · тозу +2/+5 дБ · жүктеме 15·lg(%/100)</div>
+    </div>
+    <details><summary>Өз өлшеулеріңізді қосып, модельді қайта оқыту</summary>
+      <p class="small">Әр жолға: <code>Lw,r,n,орын(0-3),шара(0-2),жағдай(0-2),жүктеме,өлшенген_LAeq</code><br>Мысалы: <code>104,3,2,2,0,1,90,98.5</code></p>
+      <textarea id="csv" rows="5" aria-label="Өлшеулер CSV"></textarea>
+      <p><button type="button" class="pri" id="retrain">Қосу және қайта оқыту</button> <span id="csvMsg" class="small mut"></span></p>
+    </details>
+  </div>
+  <div class="card">
+    <h3>Жабдықтардың типтік дыбыс қуаты, L<sub>w</sub> дБА</h3>
+    <div class="eqb" id="eqt"></div>
+    <p class="small mut" style="margin:14px 0 0">Техникалық әдебиеттегі жуық мәндер. Нақты кәсіпорында жабдық паспортындағы мәнді қолданыңыз.</p>
+  </div>
+</div></section>
+
+<style>.foot .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:760px){.foot .in{grid-template-columns:1fr}}.foot p{color:var(--mut);margin:0;font-size:15px}.note{border-left:4px solid var(--warn)}</style>
+<section class="band" id="method" style="padding-top:0">
+  <div class="in" style="display:block;margin-bottom:18px"><h2>Әдістеме және бағалау шектері</h2></div>
+  <div class="foot"><div class="in">
+    <div class="card"><h3>Ауысымдық экспозиция</h3><p>L<sub>EX,8h</sub> = L<sub>Aeq</sub> + 10·lg(T/8). Жұмыс орнындағы нормативтік эквивалентті деңгей — 80 дБА. Деңгей әр 3 дБ-ге өскен сайын рұқсат етілген уақыт екі есе қысқарады.</p></div>
+    <div class="card"><h3>Қауіп кластары</h3><p>≤ 80 дБА — рұқсат етілген; 80–85 — ескерту (ЖҚҚ ұсынылады); 85–95 — қауіпті (ЖҚҚ міндетті); &gt; 95 — өте қауіпті (жұмысты шектеу, инженерлік шаралар).</p></div>
+    <div class="card note"><h3>Ескерту</h3><p>Бұл — оқу мақсатындағы прототип. Ол аспаптық өлшеулерді (шумомер, дозиметр) және сертификатталған өндірістік бақылау жүйелерін алмастырмайды.</p></div>
+  </div></div>
+  <p class="in small mut" style="margin-top:28px;text-align:center">NoisePredict AI · Әндіжан Аслан Саятұлы · «Жасанды интеллект жүйелері» жеке жобасы</p>
+</section>
+
+<script>
+{
+const EQ=[['Токарлық станок',92],['Фрезерлік станок',96],['Таспалы конвейер',90],['Өнеркәсіптік желдеткіш',100],['Компрессор',104],['Бұрыштық тегістеу машинасы',106],['Дизельдік генератор',108],['Штамптау пресі',110],['Бұрғылау қондырғысы',112],['Пневматикалық балға',116]];
+const RC=[Infinity,60,250,1000],BAR=[0,8,15],CND=[0,2,5];
+const $=id=>document.getElementById(id);const LOG=Math.log10;
+function phys(o){const r=Math.max(o.r,.5);let lw=o.lw-BAR[o.bar]+CND[o.cond]+15*LOG(o.load/100);
+  const lp=o.room===0?lw-20*LOG(r)-8:lw+10*LOG(2/(4*Math.PI*r*r)+4/RC[o.room]);return lp+10*LOG(o.n)}
+let seed=20261207;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+function sample(){const e=EQ[Math.floor(rnd()*EQ.length)];const o={lw:e[1]+gauss()*3,r:Math.pow(10,LOG(.5)+rnd()*(LOG(60)-LOG(.5))),n:1+Math.floor(rnd()*12),room:Math.floor(rnd()*4),bar:Math.floor(rnd()*3),cond:Math.floor(rnd()*3),load:30+rnd()*70};o.y=phys(o)+gauss()*1.5;return o}
+function enc(o){const f=[o.lw,LOG(Math.max(o.r,.5)),10*LOG(o.n),0,0,0,0,0,0,0,0,0,0,o.load];f[3+o.room]=1;f[7+o.bar]=1;f[10+o.cond]=1;return f}
+const DATA=[];for(let i=0;i<3000;i++)DATA.push(sample());const extra=[];
+const D=14,H=16;let mu,sd,ym,ys,P,lin=null,ready=false,curve=[],train,test,MAE=1.5;
+const norm=f=>f.map((v,i)=>(v-mu[i])/sd[i]);
+function mlp(x){let y=P[H*D+2*H];const h=new Float64Array(H);for(let j=0;j<H;j++){let s=P[H*D+j];for(let i=0;i<D;i++)s+=P[j*D+i]*x[i];h[j]=Math.tanh(s);y+=P[H*D+H+j]*h[j]}return{y,h}}
+const predict=o=>mlp(norm(enc(o))).y*ys+ym;
+const predLin=o=>{const x=norm(enc(o));let s=lin[D];for(let i=0;i<D;i++)s+=lin[i]*x[i];return s*ys+ym};
+function solve(A,b){const n=b.length;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];for(let r=c+1;r<n;r++){const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}const x=new Array(n).fill(0);for(let r=n-1;r>=0;r--){let s=b[r];for(let k=r+1;k<n;k++)s-=A[r][k]*x[k];x[r]=s/A[r][r]}return x}
+function metrics(f,set){let ae=0,se=0,m=0;for(const o of set)m+=o.y;m/=set.length;let st=0;for(const o of set){const e=f(o)-o.y;ae+=Math.abs(e);se+=e*e;st+=(o.y-m)**2}return{mae:ae/set.length,r2:1-se/st}}
+function fit(){
+  ready=false;seed=7;const all=DATA.concat(extra);const idx=all.map((_,i)=>i).sort(()=>rnd()-.5);
+  const nt=Math.floor(all.length*.8);train=idx.slice(0,nt).map(i=>all[i]);test=idx.slice(nt).map(i=>all[i]);
+  const F=train.map(enc);mu=new Array(D).fill(0);sd=new Array(D).fill(0);
+  F.forEach(f=>f.forEach((v,i)=>mu[i]+=v/F.length));F.forEach(f=>f.forEach((v,i)=>sd[i]+=(v-mu[i])**2/F.length));sd=sd.map(v=>Math.sqrt(v)||1);
+  ym=train.reduce((a,o)=>a+o.y,0)/train.length;ys=Math.sqrt(train.reduce((a,o)=>a+(o.y-ym)**2,0)/train.length);
+  const X=F.map(norm),Y=train.map(o=>(o.y-ym)/ys);
+  const A=[...Array(D+1)].map(()=>new Array(D+1).fill(0)),b=new Array(D+1).fill(0);
+  X.forEach((x,k)=>{const z=[...x,1];for(let i=0;i<=D;i++){b[i]+=z[i]*Y[k];for(let j=0;j<=D;j++)A[i][j]+=z[i]*z[j]}});for(let i=0;i<D;i++)A[i][i]+=1e-3*X.length;
+  lin=solve(A,b);
+  const NP=H*D+2*H+1;P=new Float64Array(NP);for(let j=0;j<H;j++)for(let i=0;i<D;i++)P[j*D+i]=gauss()/Math.sqrt(D);for(let j=0;j<H;j++)P[H*D+H+j]=gauss()/Math.sqrt(H);
+  const m=new Float64Array(NP),v=new Float64Array(NP),G=new Float64Array(NP);let t=0;const EP=120,B=32;let ep=0;curve=[];
+  const step=()=>{for(let k=0;k<6&&ep<EP;k++,ep++){const ord=X.map((_,i)=>i).sort(()=>rnd()-.5);const lr=.01*Math.pow(.98,ep);
+      for(let s=0;s<ord.length;s+=B){G.fill(0);const bs=Math.min(B,ord.length-s);
+        for(let q=s;q<s+bs;q++){const x=X[ord[q]],{y,h}=mlp(x);const dy=2*(y-Y[ord[q]])/bs;G[H*D+2*H]+=dy;
+          for(let j=0;j<H;j++){G[H*D+H+j]+=dy*h[j];const dh=dy*P[H*D+H+j]*(1-h[j]*h[j]);G[H*D+j]+=dh;for(let i=0;i<D;i++)G[j*D+i]+=dh*x[i]}}
+        t++;for(let p=0;p<NP;p++){m[p]=.9*m[p]+.1*G[p];v[p]=.999*v[p]+.001*G[p]*G[p];P[p]-=lr*(m[p]/(1-.9**t))/(Math.sqrt(v[p]/(1-.999**t))+1e-8)}}
+      curve.push(metrics(predict,test).mae)}
+    $('pb').style.width=(ep/EP*100)+'%';$('st').textContent=`Модель оқытылуда… эпоха ${ep}/${EP}`;
+    if(ep<EP)setTimeout(step,0);else done()};
+  step();
+}
+function done(){ready=true;const a=metrics(predict,test),l=metrics(predLin,test);MAE=a.mae;
+  $('st').textContent=`Модель дайын · тест қатесі ±${a.mae.toFixed(2)} дБ`;$('cAcc').textContent='±'+a.mae.toFixed(1);
+  $('mN').textContent=(train.length+test.length).toLocaleString('ru-RU');$('mSplit').textContent=`${train.length} оқыту / ${test.length} тест${extra.length?` · өз өлшеулеріңіз: ${extra.length/5}`:''}`;
+  $('mMlp').textContent=`${a.mae.toFixed(2)} · ${a.r2.toFixed(3)}`;$('mLin').textContent=`${l.mae.toFixed(2)} · ${l.r2.toFixed(3)}`;
+  drawLoss();run()}
+// --- UI ---
+$('eq').innerHTML=EQ.map((e,i)=>`<option value="${i}">${e[0]}</option>`).join('')+'<option value="-1">Басқа (Lw өзім енгіземін)</option>';
+$('eq').value='4';
+$('eqt').innerHTML=EQ.map(e=>`<div class="eqr"><span>${e[0]}</span><span class="tr"><i style="width:${(e[1]-80)/40*100}%"></i></span><b>${e[1]}</b></div>`).join('');
+const rToS=r=>Math.round((LOG(r)-LOG(.5))/(LOG(60)-LOG(.5))*100),sToR=s=>Math.round(Math.pow(10,LOG(.5)+s/100*(LOG(60)-LOG(.5)))*2)/2;
+const radio=n=>+(document.querySelector(`input[name=${n}]:checked`)?.value||0);
+function inputs(){return{lw:+$('lw').value||100,r:Math.min(60,Math.max(.5,+$('r').value||.5)),n:Math.max(1,Math.round(+$('n').value||1)),room:+$('room').value,bar:radio('bar'),cond:radio('cond'),load:Math.min(100,Math.max(30,+$('load').value||30)),T:Math.min(12,Math.max(.5,+$('hrs').value||8))}}
+const CL=L=>L<=80?['Рұқсат етілген','#16a34a']:L<=85?['Ескерту','#d97706']:L<=95?['Қауіпті','#ef4444']:['Өте қауіпті','#991b1b'];
+const hm=h=>h>=24?'шексіз':h>=1?`${Math.floor(h)} сағ ${Math.round(h%1*60)} мин`:`${Math.max(1,Math.round(h*60))} мин`;
+// ring gauge (270°)
+const G0=40,G1=130,CX=120,CY=120,RR=92;
+const ang=v=>(135+(Math.min(G1,Math.max(G0,v))-G0)/(G1-G0)*270)*Math.PI/180;
+const pt=(v,R)=>[CX+R*Math.cos(ang(v)),CY+R*Math.sin(ang(v))];
+const arcD=(a,b,R)=>{const[x1,y1]=pt(a,R),[x2,y2]=pt(b,R);const lg=(b-a)/(G1-G0)*270>180?1:0;return`M${x1.toFixed(2)} ${y1.toFixed(2)}A${R} ${R} 0 ${lg} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`};
+$('zones').innerHTML=[[40,80,'#16a34a'],[80,85,'#f59e0b'],[85,95,'#ef4444'],[95,130,'#991b1b']].map(([a,b,c])=>`<path d="${arcD(a+.4,b-.4,RR)}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="16"/>`).join('');
+$('ticks').innerHTML=[40,80,85,95,130].map(v=>{const[x,y]=pt(v,RR+19);return`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" fill="var(--mut)">${v}</text>`}).join('');
+const CHK='<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="color-mix(in srgb,#2f5bff 14%,transparent)"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="#2f5bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function run(){
+  if(!ready)return;const o=inputs(),L=predict(o),lex=L+10*LOG(o.T/8),[cn,cc]=CL(lex),tp=8/Math.pow(2,(L-80)/3);
+  $('out').textContent=L.toFixed(1);$('pm').textContent=`±${MAE.toFixed(1)} дБ · формула бойынша: ${phys(o).toFixed(1)} дБА`;
+  const bd=$('cls');bd.lastChild.textContent=cn;bd.style.color=cc;bd.style.background=`color-mix(in srgb,${cc} 13%,transparent)`;
+  const vp=$('val');vp.setAttribute('d',arcD(G0,Math.max(G0+.5,L),RR));vp.setAttribute('stroke',CL(L)[1]);
+  $('lex').textContent=lex.toFixed(1)+' дБА';$('tperm').textContent=hm(tp);$('exc').textContent=lex>80?`+${(lex-80).toFixed(1)} дБ`:'жоқ';
+  const R=[];
+  if(lex<=80)R.push('Деңгей нормадан аспайды. Жылына бір рет бақылау өлшеуін жүргізу жеткілікті.');
+  if(lex>80)R.push(`Жеке қорғану құралдары (құлақ тығыны / құлаққап): тиімді әлсіретуі кемінде ${Math.ceil(L-75)} дБ.`);
+  if(o.T>tp)R.push(`Ауысымдағы әсер уақытын ${hm(tp)} дейін қысқарту немесе жұмысшыларды ротациялау.`);
+  if(lex>85&&o.bar<2)R.push('Инженерлік шара: жабдыққа дыбыс өткізбейтін қаптама немесе акустикалық экран орнату.');
+  if(o.cond>0&&lex>80)R.push('Техникалық қызмет көрсету: подшипниктер, бекітпелер, майлау — тозудан туған шуды азайтады.');
+  if(o.room>0&&o.room<3&&lex>85)R.push('Цех қабырғалары мен төбесін дыбыс жұтатын материалмен қаптау шағылысқан шуды азайтады.');
+  if(lex>85)R.push('Аймақты «Шу қаупі» белгісімен белгілеу, жұмысшыларды аудиометриялық тексеруден өткізу.');
+  $('recs').innerHTML=R.map(x=>`<li>${CHK}<span>${x}</span></li>`).join('');
+  const W=[['Қаптама орнату',{...o,bar:2}],['Қашықтықты 2 есе ұлғайту',{...o,r:Math.min(60,o.r*2)}],['Жабдық санын 2 есе азайту',{...o,n:Math.max(1,Math.round(o.n/2))}],['Техникалық қызмет (жаңа күйге)',{...o,cond:0}],['Жүктемені 60%-ға түсіру',{...o,load:60}]].map(([t,x])=>{const v=predict(x);return[t,v,v-L]});
+  const mx=Math.max(3,...W.map(w=>-w[2]));
+  $('what').innerHTML=W.map(([t,v,d])=>`<div class="wr"><span>${t}</span><span><b>${v.toFixed(1)} дБА</b> <span class="mut small">${d>0?'+':''}${d.toFixed(1)}</span></span><span class="tr"><i style="width:${Math.max(0,-d)/mx*100}%"></i></span></div>`).join('');
+  drawDist(o);
+}
+function drawDist(o){const s=$('dch'),W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const sm=W<520,l=sm?32:40,rM=10,tp=10,b=28;
+  const rs=[...Array(50)].map((_,i)=>Math.pow(10,LOG(.5)+i/49*(LOG(60)-LOG(.5))));const ys=rs.map(r=>predict({...o,r})),ph=rs.map(r=>phys({...o,r}));
+  let lo=Math.min(...ys,...ph,75),hi=Math.max(...ys,...ph,90);lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;
+  const X=r=>l+(LOG(r)-LOG(.5))/(LOG(60)-LOG(.5))*(W-l-rM),Y=v=>tp+(hi-v)/(hi-lo)*(Hh-tp-b);
+  const pts=a=>rs.map((r,i)=>X(r).toFixed(1)+','+Y(a[i]).toFixed(1)).join(' ');
+  let g=`<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>`;
+  g+=`<rect x="${l}" y="${tp}" width="${W-l-rM}" height="${Math.max(0,Y(85)-tp)}" fill="#ef4444" opacity=".07"/><rect x="${l}" y="${Y(85)}" width="${W-l-rM}" height="${Y(80)-Y(85)}" fill="#f59e0b" opacity=".1"/>`;
+  for(let v=lo;v<=hi;v+=10)g+=`<line x1="${l}" x2="${W-rM}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
+  (sm?[.5,5,50]:[.5,1,2,5,10,20,50]).forEach(r=>g+=`<text x="${X(r)}" y="${Hh-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${r} м</text>`);
+  g+=`<polygon fill="url(#ag)" points="${X(.5)},${Y(lo)} ${pts(ys)} ${X(60)},${Y(lo)}"/>`;
+  g+=`<polyline fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 4" points="${pts(ph)}"/><polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" points="${pts(ys)}"/>`;
+  const L=predict(o);s.innerHTML=g+`<circle cx="${X(o.r)}" cy="${Y(L)}" r="9" fill="var(--acc)" opacity=".2"/><circle cx="${X(o.r)}" cy="${Y(L)}" r="5.5" fill="var(--card)" stroke="var(--acc)" stroke-width="3"/>`}
+function drawLoss(){const s=$('lch'),W=s.clientWidth,Hh=s.clientHeight;if(!W||!curve.length)return;const l=40,b=26,tp=10,rM=10,mx=Math.ceil(Math.max(...curve)*2)/2;
+  const X=i=>l+i/(curve.length-1)*(W-l-rM),Y=v=>tp+(1-v/mx)*(Hh-tp-b);
+  let g=`<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc2)" stop-opacity=".3"/><stop offset="1" stop-color="var(--acc2)" stop-opacity="0"/></linearGradient></defs>`;
+  for(let v=0;v<=mx+1e-9;v+=mx/4)g+=`<line x1="${l}" x2="${W-rM}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v.toFixed(1)}</text>`;
+  [0,Math.floor(curve.length/2),curve.length-1].forEach((i,k)=>g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="${['start','middle','end'][k]}" font-size="12" fill="var(--mut)">${i+1}-эпоха</text>`);
+  const p=curve.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  s.innerHTML=g+`<polygon fill="url(#lg)" points="${X(0)},${Y(0)} ${p} ${X(curve.length-1)},${Y(0)}"/><polyline fill="none" stroke="var(--acc2)" stroke-width="3" stroke-linejoin="round" points="${p}"/>`}
+$('eq').addEventListener('change',()=>{const v=+$('eq').value;if(v>=0)$('lw').value=EQ[v][1];run()});
+$('rr').addEventListener('input',()=>{$('r').value=sToR(+$('rr').value);run()});
+$('r').addEventListener('input',()=>{$('rr').value=rToS(Math.max(.5,+$('r').value||.5));run()});
+$('lr').addEventListener('input',()=>{$('load').value=$('lr').value;run()});
+$('load').addEventListener('input',()=>{$('lr').value=$('load').value;run()});
+$('lw').addEventListener('input',()=>{const v=+$('lw').value;$('eq').value=String(EQ.findIndex(e=>e[1]===v));run()});
+['n','hrs','room'].forEach(id=>$(id).addEventListener('input',run));
+document.querySelectorAll('input[type=radio]').forEach(x=>x.addEventListener('change',run));
+let H0=[];try{H0=JSON.parse(localStorage.getItem('np-hist')||'[]')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hist(){if(!H0.length)return;$('hist').innerHTML=H0.map(h=>`<tr><td>${esc(h.e)}</td><td class="n">${esc(h.r)}</td><td class="n">${esc(h.L)}</td><td>${esc(h.c)}</td></tr>`).join('')}
+$('save').addEventListener('click',()=>{if(!ready)return;const o=inputs(),L=predict(o),eqs=$('eq');H0.unshift({e:eqs.options[eqs.selectedIndex].text+' ×'+o.n,r:o.r,L:L.toFixed(1),c:CL(L+10*LOG(o.T/8))[0]});H0=H0.slice(0,8);try{localStorage.setItem('np-hist',JSON.stringify(H0))}catch(e){}hist();$('save').textContent='Сақталды ✓';setTimeout(()=>$('save').textContent='Журналға сақтау',1200)});
+$('retrain').addEventListener('click',()=>{const rows=$('csv').value.split(/\n/).map(s=>s.trim()).filter(Boolean);let ok=0,bad=0;
+  rows.forEach(s=>{const a=s.split(/[,;]/).map(Number);if(a.length===8&&a.every(Number.isFinite)&&a[3]>=0&&a[3]<=3&&a[4]>=0&&a[4]<=2&&a[5]>=0&&a[5]<=2&&a[1]>0&&a[2]>=1){for(let k=0;k<5;k++)extra.push({lw:a[0],r:a[1],n:Math.round(a[2]),room:Math.round(a[3]),bar:Math.round(a[4]),cond:Math.round(a[5]),load:Math.min(100,Math.max(30,a[6])),y:a[7]});ok++}else bad++});
+  $('csvMsg').textContent=`Қабылданды: ${ok}${bad?`, қате жол: ${bad}`:''}. Нақты өлшеулерге 5 есе салмақ беріледі.`;if(ok)fit()});
+$('lw').value=EQ[4][1];$('rr').value=rToS(4);hist();
+const ro=new ResizeObserver(()=>{if(ready){drawDist(inputs());drawLoss()}});ro.observe($('dch'));ro.observe($('lch'));
+fit();
+}
+</script>
+</body>
+</html>
